@@ -6,12 +6,18 @@ plugins {
 
 android {
     namespace = "com.example.lab12_maps"
-    compileSdk = 35 // Configuración estándar y totalmente estable para desarrollo y librerías de mapas de terceros
+
+    // Corregido: Volvemos a usar la versión 36 para que las dependencias compilen sin errores
+    compileSdk {
+        version = release(36) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.example.lab12_maps"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36 // Sincronizado con la versión del SDK requerida
         versionCode = 1
         versionName = "1.0"
 
@@ -55,7 +61,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    // Google Maps Compose (Agregadas correctamente)
+    // Google Maps Compose (Totalmente compatibles con SDK 36)
     implementation("com.google.maps.android:maps-compose:4.4.1")
     implementation("com.google.maps.android:maps-compose-utils:4.4.1")
     implementation("com.google.maps.android:maps-compose-widgets:4.4.1")
