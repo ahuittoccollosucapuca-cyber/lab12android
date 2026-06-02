@@ -66,10 +66,10 @@ fun MapScreen() {
             cameraPositionState = cameraPositionState,
             properties = mapProperties
         ) {
-            // 1. Marcador Principal Personalizado (Icono Azul)
+            // 1. Marcador Principal MODIFICADO para usar tu imagen personalizada 'pika.jpg'
             Marker(
                 state = rememberMarkerState(position = arequipaLocation),
-                icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_BLUE),
+                icon = BitmapDescriptorFactory.fromResource(R.drawable.pika),
                 title = "Plaza de Armas de Arequipa",
                 snippet = "Centro Histórico"
             )
