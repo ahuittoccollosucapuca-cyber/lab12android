@@ -1,5 +1,9 @@
 package com.example.lab12_maps
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -7,7 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.google.maps.android.compose.*
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.CameraPosition
@@ -15,20 +21,43 @@ import com.google.android.gms.maps.model.BitmapDescriptorFactory
 
 @Composable
 fun MapScreen() {
-    // Coordenadas base: Plaza de Armas de Arequipa
-    val arequipaLocation = LatLng(-16.398866, -71.536961)
+    val context = LocalContext.current
 
+    // Estado para verificar si el permiso de ubicación fue concedido
+    var hasLocationPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    // Lanzador interactivo para solicitar el permiso al usuario en pantalla
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasLocationPermission = isGranted
+    }
+
+    // Disparar la solicitud de permisos inmediatamente al abrir la pantalla
+    LaunchedEffect(Unit) {
+        if (!hasLocationPermission) {
+            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
+
+    val arequipaLocation = LatLng(-16.398866, -71.536961)
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(arequipaLocation, 14f)
     }
 
-    // Estado para cambiar dinámicamente el tipo de mapa (Ejercicio de Desarrollo 1)
     var currentMapType by remember { mutableStateOf(MapType.NORMAL) }
 
-    // Propiedades del mapa
+    // Propiedades dinámicas del mapa con validación de permisos
     val mapProperties = MapProperties(
         mapType = currentMapType,
-        isMyLocationEnabled = true // Capa para mostrar la ubicación actual del usuario (Ejercicio de Desarrollo 2)
+        isMyLocationEnabled = hasLocationPermission // Solo se activa si el usuario aceptó el permiso
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -37,7 +66,7 @@ fun MapScreen() {
             cameraPositionState = cameraPositionState,
             properties = mapProperties
         ) {
-            // 1. Marcador Principal Personalizado en Arequipa (Icono Azul)
+            // 1. Marcador Principal Personalizado (Icono Azul)
             Marker(
                 state = rememberMarkerState(position = arequipaLocation),
                 icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_BLUE),
@@ -45,11 +74,11 @@ fun MapScreen() {
                 snippet = "Centro Histórico"
             )
 
-            // 2. Múltiples Marcadores en puntos de interés de la ciudad
+            // 2. Múltiples Marcadores
             val locations = listOf(
-                LatLng(-16.433415, -71.5442652), // José Luis Bustamante y Rivero
-                LatLng(-16.4205151, -71.4945209), // Paucarpata
-                LatLng(-16.3524187, -71.5675994) // Zamacola
+                LatLng(-16.433415, -71.5442652),
+                LatLng(-16.4205151, -71.4945209),
+                LatLng(-16.3524187, -71.5675994)
             )
             locations.forEachIndexed { index, latLng ->
                 Marker(
@@ -59,31 +88,25 @@ fun MapScreen() {
                 )
             }
 
-            // 3. Polígonos de zonas comerciales pedidos en la guía
+            // 3. Polígonos
             val mallAventuraPolygon = listOf(
-                LatLng(-16.432292, -71.509145),
-                LatLng(-16.432757, -71.509626),
-                LatLng(-16.433013, -71.509310),
-                LatLng(-16.432566, -71.508853)
+                LatLng(-16.432292, -71.509145), LatLng(-16.432757, -71.509626),
+                LatLng(-16.433013, -71.509310), LatLng(-16.432566, -71.508853)
             )
             val parqueLambramaniPolygon = listOf(
-                LatLng(-16.422704, -71.530830),
-                LatLng(-16.422920, -71.531340),
-                LatLng(-16.423264, -71.531110),
-                LatLng(-16.423050, -71.530600)
+                LatLng(-16.422704, -71.530830), LatLng(-16.422920, -71.531340),
+                LatLng(-16.423264, -71.531110), LatLng(-16.423050, -71.530600)
             )
             val plazaDeArmasArea = listOf(
-                LatLng(-16.398866, -71.536961),
-                LatLng(-16.398744, -71.536529),
-                LatLng(-16.399178, -71.536289),
-                LatLng(-16.399299, -71.536721)
+                LatLng(-16.398866, -71.536961), LatLng(-16.398744, -71.536529),
+                LatLng(-16.399178, -71.536289), LatLng(-16.399299, -71.536721)
             )
 
             Polygon(points = plazaDeArmasArea, strokeColor = Color.Red, fillColor = Color.Blue.copy(alpha = 0.3f), strokeWidth = 5f)
             Polygon(points = parqueLambramaniPolygon, strokeColor = Color.Red, fillColor = Color.Blue.copy(alpha = 0.3f), strokeWidth = 5f)
             Polygon(points = mallAventuraPolygon, strokeColor = Color.Red, fillColor = Color.Blue.copy(alpha = 0.3f), strokeWidth = 5f)
 
-            // 4. Polilínea: Línea verde de conexión entre la Plaza de Armas y Parque Lambramani
+            // 4. Polilínea
             Polyline(
                 points = listOf(arequipaLocation, LatLng(-16.422704, -71.530830)),
                 color = Color.Green,
@@ -91,7 +114,7 @@ fun MapScreen() {
             )
         }
 
-        // Fila flotante superior de botones para alternar tipos de mapas (Ejercicio 1)
+        // Selector flotante superior de mapas (Ejercicio 1)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
