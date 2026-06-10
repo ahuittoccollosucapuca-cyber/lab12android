@@ -65,4 +65,5 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:4.4.1")
     implementation("com.google.maps.android:maps-compose-utils:4.4.1")
     implementation("com.google.maps.android:maps-compose-widgets:4.4.1")
+    implementation("com.google.android.gms:play-services-location:21.2.0")
 }
