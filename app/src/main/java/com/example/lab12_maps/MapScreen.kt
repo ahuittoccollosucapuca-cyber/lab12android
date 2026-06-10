@@ -54,10 +54,9 @@ fun MapScreen() {
 
     var currentMapType by remember { mutableStateOf(MapType.NORMAL) }
 
-    // Propiedades dinámicas del mapa con validación de permisos
     val mapProperties = MapProperties(
         mapType = currentMapType,
-        isMyLocationEnabled = hasLocationPermission // Solo se activa si el usuario aceptó el permiso
+        isMyLocationEnabled = hasLocationPermission
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -66,10 +65,10 @@ fun MapScreen() {
             cameraPositionState = cameraPositionState,
             properties = mapProperties
         ) {
-            // 1. Marcador Principal MODIFICADO para usar tu imagen personalizada 'pika.jpg'
+            // 1. Marcador Principal - MODIFICADO: Cambiado a color VERDE de forma nativa
             Marker(
                 state = rememberMarkerState(position = arequipaLocation),
-                icon = BitmapDescriptorFactory.fromResource(R.drawable.pika),
+                icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN),
                 title = "Plaza de Armas de Arequipa",
                 snippet = "Centro Histórico"
             )
@@ -114,7 +113,7 @@ fun MapScreen() {
             )
         }
 
-        // Selector flotante superior de mapas (Ejercicio 1)
+        // Selector flotante superior de mapas
         Row(
             modifier = Modifier
                 .fillMaxWidth()
