@@ -24,46 +24,31 @@ import com.google.android.gms.maps.model.BitmapDescriptorFactory
 fun MapScreen() {
     val context = LocalContext.current
 
-    // Estado para verificar si el permiso de ubicación fue concedido
+    // 1. Estado para controlar el tipo de mapa (EJERCICIO 1)
+    var currentMapType by remember { mutableStateOf(MapType.NORMAL) }
+
     var hasLocationPermission by remember {
         mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         )
     }
 
-    // Lanzador interactivo para solicitar el permiso al usuario en pantalla
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        hasLocationPermission = isGranted
-    }
+    ) { isGranted -> hasLocationPermission = isGranted }
 
-    // Solicitar permisos inmediatamente al abrir la pantalla
     LaunchedEffect(Unit) {
         if (!hasLocationPermission) {
             permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
         }
     }
 
-    // Coordenadas base
     val arequipaLocation = LatLng(-16.398866, -71.536961)
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(arequipaLocation, 14f)
     }
 
-    // 4.1. Manipulación programática de la cámara (Mover automáticamente a Yura)
-    LaunchedEffect(Unit) {
-        cameraPositionState.animate(
-            update = CameraUpdateFactory.newLatLngZoom(LatLng(-16.2520984, -71.6836503), 12f),
-            durationMs = 3000
-        )
-    }
-
-    var currentMapType by remember { mutableStateOf(MapType.NORMAL) }
-
+    // 2. Propiedades del mapa vinculadas al estado dinámico
     val mapProperties = MapProperties(
         mapType = currentMapType,
         isMyLocationEnabled = hasLocationPermission
@@ -75,91 +60,59 @@ fun MapScreen() {
             cameraPositionState = cameraPositionState,
             properties = mapProperties
         ) {
-            // 1. Marcador Principal - Cambiado a color VERDE nativo
+            // Marcador Principal Verde
             Marker(
                 state = rememberMarkerState(position = arequipaLocation),
                 icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN),
-                title = "Plaza de Armas de Arequipa",
+                title = "Arequipa",
                 snippet = "Centro Histórico"
             )
 
-            // 3.2. Añadir varios marcadores (JLByR, Paucarpata, Zamacola)
+            // Marcadores adicionales (Evidence)
             val locations = listOf(
-                LatLng(-16.433415, -71.5442652),  // JLByR
-                LatLng(-16.4205151, -71.4945209), // Paucarpata
-                LatLng(-16.3524187, -71.5675994)  // Zamacola
+                LatLng(-16.433415, -71.5442652),
+                LatLng(-16.4205151, -71.4945209),
+                LatLng(-16.3524187, -71.5675994)
             )
-
-            locations.forEachIndexed { index, location ->
-                Marker(
-                    state = rememberMarkerState(position = location),
-                    title = "Ubicación ${index + 1}",
-                    snippet = "Punto de interés"
-                )
+            locations.forEach { location ->
+                Marker(state = rememberMarkerState(position = location), title = "Punto de Interés")
             }
 
-            // 5.1. Dibujar formas - Polígonos
-            val mallAventuraPolygon = listOf(
-                LatLng(-16.432292, -71.509145), LatLng(-16.432757, -71.509626),
-                LatLng(-16.433013, -71.509310), LatLng(-16.432566, -71.508853)
-            )
-            val parqueLambramaniPolygon = listOf(
-                LatLng(-16.422704, -71.530830), LatLng(-16.422920, -71.531340),
-                LatLng(-16.423264, -71.531110), LatLng(-16.423050, -71.530600)
-            )
-            val plazaDeArmasPolygon = listOf(
-                LatLng(-16.398866, -71.536961), LatLng(-16.398744, -71.536529),
-                LatLng(-16.399178, -71.536289), LatLng(-16.399299, -71.536721)
-            )
-
-            Polygon(points = plazaDeArmasPolygon, strokeColor = Color.Red, fillColor = Color.Blue.copy(alpha = 0.3f), strokeWidth = 5f)
-            Polygon(points = parqueLambramaniPolygon, strokeColor = Color.Red, fillColor = Color.Blue.copy(alpha = 0.3f), strokeWidth = 5f)
-            Polygon(points = mallAventuraPolygon, strokeColor = Color.Red, fillColor = Color.Blue.copy(alpha = 0.3f), strokeWidth = 5f)
-
-            // 5.2. Dibujar formas - Políneas (Ejemplos de Rutas Conectadas)
-            // Ruta 1: Desde Plaza de Armas hasta Parque Lambramani (Línea Verde)
+            // Polilínea de ejemplo
             Polyline(
-                points = listOf(
-                    LatLng(-16.398866, -71.536961),
-                    LatLng(-16.422704, -71.530830)
-                ),
-                color = Color.Green,
+                points = listOf(arequipaLocation, LatLng(-16.4205151, -71.4945209)),
+                color = Color.Blue,
                 width = 8f
-            )
-
-            // Ruta 2: Conexión entre Parque Lambramani y Mall Aventura (Línea Magenta)
-            Polyline(
-                points = listOf(
-                    LatLng(-16.422704, -71.530830),
-                    LatLng(-16.432292, -71.509145)
-                ),
-                color = Color.Magenta,
-                width = 8f
-            )
-
-            // Ruta 3: Conexión extensa hacia el punto de interés en Zamacola (Línea Cian)
-            Polyline(
-                points = listOf(
-                    LatLng(-16.398866, -71.536961),
-                    LatLng(-16.3524187, -71.5675994)
-                ),
-                color = Color.Cyan,
-                width = 6f
             )
         }
 
-        // Selector flotante superior de tipos de mapas
-        Row(
+        // 3. UI: Fila de botones para cambiar el tipo de mapa (EJERCICIO 1)
+        // Coloca esto para tomar la captura de pantalla de la funcionalidad
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
                 .align(Alignment.TopCenter),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Button(onClick = { currentMapType = MapType.NORMAL }) { Text("Normal") }
-            Button(onClick = { currentMapType = MapType.SATELLITE }) { Text("Satélite") }
-            Button(onClick = { currentMapType = MapType.HYBRID }) { Text("Híbrido") }
-            Button(onClick = { currentMapType = MapType.TERRAIN }) { Text("Terreno") }
+            Text("Cambiar Tipo de Mapa", color = Color.Black, modifier = Modifier.padding(bottom = 8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                Button(onClick = { currentMapType = MapType.NORMAL }, contentPadding = PaddingValues(8.dp)) {
+                    Text("Normal", fontSize = androidx.compose.ui.unit.TextUnit.Unspecified)
+                }
+                Button(onClick = { currentMapType = MapType.SATELLITE }, contentPadding = PaddingValues(8.dp)) {
+                    Text("Satélite")
+                }
+                Button(onClick = { currentMapType = MapType.HYBRID }, contentPadding = PaddingValues(8.dp)) {
+                    Text("Híbrido")
+                }
+                Button(onClick = { currentMapType = MapType.TERRAIN }, contentPadding = PaddingValues(8.dp)) {
+                    Text("Terreno")
+                }
+            }
         }
     }
 }
